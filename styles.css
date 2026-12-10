@@ -37,6 +37,7 @@ body {
   overflow-x: hidden;
 }
 
+/* Corner food background layer (never blocks clicks or text) */
 .food-bg {
   position: fixed;
   inset: 0;
@@ -103,6 +104,7 @@ header p {
   font-size: 0.98rem;
 }
 
+/* Lock Page centered on screen */
 .lock-wrapper {
   min-height: calc(100vh - 170px);
   display: flex;
@@ -145,6 +147,7 @@ header p {
   min-height: 1.2em;
 }
 
+/* Homepage layout & balanced ratios */
 .top-bar {
   display: flex;
   justify-content: space-between;
@@ -251,6 +254,7 @@ select:focus {
   box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.2);
 }
 
+/* Curved buttons with click & hover animations */
 button {
   padding: 11px 20px;
   border: none;
