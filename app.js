@@ -31,7 +31,7 @@ function saveUserProducts(username, items) {
 let activeUser = null;
 let products = [];
 let currentFilter = "all";
-let authMode = "login";
+let authMode = "login"; // "login" or "signup"
 
 const lockScreen = document.getElementById("lock-screen");
 const homeScreen = document.getElementById("home-screen");
