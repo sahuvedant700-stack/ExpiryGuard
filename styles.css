@@ -206,3 +206,6 @@ form button:hover {
 .delete-btn:hover {
   background: #fee2e2;
 }
+.hidden {
+  display: none !important;
+}
