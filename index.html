@@ -40,7 +40,7 @@
       <p>Track product expiry dates, prevent waste, and stay ahead of reminders.</p>
     </header>
 
-    <!-- LOCK PAGE -->
+    <!-- LOCK PAGE (Centered; hides Homepage until logged in / signed up) -->
     <section id="lock-screen" class="lock-wrapper">
       <div class="lock-card">
         <div class="auth-tabs">
@@ -76,7 +76,7 @@
       </div>
     </section>
 
-    <!-- HOMEPAGE -->
+    <!-- HOMEPAGE (Hidden until user logs in or signs up) -->
     <main id="home-screen" class="hidden">
       <div class="top-bar">
         <span id="account-status" class="product-meta"></span>
@@ -102,93 +102,30 @@
 
       <section class="form-section">
         <h2>Add New Product</h2>
-        <form id="product-form" class="extended-product-form">
-          <select id="preset-product" aria-label="Select Product">
-            <option value="Sugar">Sugar</option>
-            <option value="Salt">Salt</option>
-            <option value="Cooking Oil">Cooking Oil</option>
-            <option value="Detergent">Detergent</option>
-            <option value="Soaps">Soaps</option>
-            <option value="Milk">Milk</option>
-            <option value="Bread">Bread</option>
-            <option value="Rice">Rice</option>
-            <option value="Tea / Coffee">Tea / Coffee</option>
-            <option value="Spices">Spices</option>
-            <option value="Shampoo">Shampoo</option>
-            <option value="Toothpaste">Toothpaste</option>
-            <option value="Medicine">Medicine</option>
-            <option value="__custom__">Custom Product Name...</option>
-          </select>
-
+        <form id="product-form">
           <input
             type="text"
-            id="custom-product-name"
-            class="hidden"
-            placeholder="Enter Custom Product Name"
+            id="product-name"
+            placeholder="Product Name (e.g., Milk, Apple)"
+            required
           />
-
-          <select id="product-category" aria-label="Select Category">
+          <select id="product-category">
             <option value="Groceries">Groceries</option>
-            <option value="Household">Household</option>
-            <option value="Personal Care">Personal Care</option>
             <option value="Medicine">Medicine</option>
+            <option value="Cosmetics">Cosmetics</option>
             <option value="Documents">Documents</option>
             <option value="Other">Other</option>
           </select>
-
-          <input
-            type="number"
-            id="product-quantity"
-            min="1"
-            step="1"
-            value="1"
-            placeholder="Quantity (e.g., 1, 2, 3)"
-            aria-label="Quantity"
-            required
-          />
-
-          <label class="date-field">
-            <span>Purchase Date</span>
-            <input type="date" id="purchase-date" required />
-          </label>
-
-          <label class="date-field">
-            <span>Expiry Date</span>
-            <input type="date" id="expiry-date" required />
-          </label>
-
+          <input type="date" id="expiry-date" required />
           <input
             type="email"
             id="user-email"
             placeholder="Reminder Email (optional)"
           />
-
           <button type="submit">+ Add Product</button>
         </form>
       </section>
 
-      <!-- Expiry Calendar View -->
-      <section class="inventory-section">
-        <div class="inventory-header">
-          <h2>Expiry Calendar View</h2>
-          <div class="calendar-nav">
-            <button type="button" id="cal-prev-btn" class="filter-btn">← Prev</button>
-            <span id="cal-month-label" class="calendar-month-label"></span>
-            <button type="button" id="cal-next-btn" class="filter-btn">Next →</button>
-          </div>
-        </div>
-
-        <div class="calendar-weekdays">
-          <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span>
-          <span>Thu</span><span>Fri</span><span>Sat</span>
-        </div>
-        <div id="calendar-grid" class="calendar-grid"></div>
-        <div id="calendar-selected-details" class="calendar-details">
-          Click a date on the calendar to inspect products expiring that day.
-        </div>
-      </section>
-
-      <!-- Filter & Product List -->
       <section class="inventory-section">
         <div class="inventory-header">
           <h2>Your Products</h2>
