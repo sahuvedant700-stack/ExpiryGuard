@@ -5,6 +5,34 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SHRIORA — Smart Expiry Tracker</title>
   <link rel="stylesheet" href="styles.css" />
+  <style>
+    .hidden {
+      display: none !important;
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .auth-tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .auth-error {
+      margin-top: 10px;
+      color: #dc2626;
+      font-size: 0.9rem;
+    }
+    .item-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+  </style>
 </head>
 <body>
   <div class="container">
@@ -13,17 +41,49 @@
       <p>Track product expiry dates, prevent waste, and stay ahead of reminders.</p>
     </header>
 
-    <!-- HOMEPAGE -->
-    <div id="home-section">
+    <!-- LOCK PAGE (Hides Homepage Until Logged In / Signed Up) -->
+    <section id="lock-screen" class="form-section">
+      <div class="auth-tabs">
+        <button type="button" id="tab-login" class="filter-btn active">Log In</button>
+        <button type="button" id="tab-signup" class="filter-btn">Sign Up</button>
+      </div>
+
+      <h2 id="lock-title">Log In to SHRIORA</h2>
+      <p id="lock-subtitle" class="product-meta" style="margin-bottom: 12px;">
+        Enter your account name and password to unlock your homepage.
+      </p>
+
+      <form id="lock-form">
+        <input
+          type="text"
+          id="lock-username"
+          placeholder="Account Name (e.g., vedant)"
+          autocomplete="username"
+          required
+        />
+        <input
+          type="password"
+          id="lock-password"
+          placeholder="Password (min 4 characters)"
+          minlength="4"
+          autocomplete="current-password"
+          required
+        />
+        <button type="submit" id="lock-submit-btn">Log In</button>
+      </form>
+
+      <p id="lock-error" class="auth-error"></p>
+    </section>
+
+    <!-- HOMEPAGE (Hidden Until Authenticated) -->
+    <main id="home-screen" class="hidden">
       <div class="top-bar">
-        <span id="active-account-badge" class="product-meta"></span>
+        <span id="account-status" class="product-meta"></span>
         <button type="button" id="logout-btn" class="delete-btn">Log Out</button>
       </div>
 
-      <!-- Active Reminder Alert Banner -->
       <div id="alert-banner" class="alert-banner hidden"></div>
 
-      <!-- Summary Cards -->
       <section class="summary-grid">
         <div class="card">
           <h3>Total Products</h3>
@@ -39,7 +99,6 @@
         </div>
       </section>
 
-      <!-- Add Product Form -->
       <section class="form-section">
         <h2>Add New Product</h2>
         <form id="product-form">
@@ -66,7 +125,6 @@
         </form>
       </section>
 
-      <!-- Filter & Product List -->
       <section class="inventory-section">
         <div class="inventory-header">
           <h2>Your Products</h2>
@@ -79,39 +137,7 @@
 
         <div id="product-list" class="product-list"></div>
       </section>
-    </div>
-
-    <!-- SIGN UP / LOG IN SCREEN (Shown after clicking Log Out) -->
-    <section id="auth-section" class="form-section hidden">
-      <div class="auth-switch">
-        <button type="button" id="show-signup-btn" class="filter-btn">Sign Up</button>
-        <button type="button" id="show-login-btn" class="filter-btn active">Log In</button>
-      </div>
-
-      <h2 id="auth-heading">Log In to Your Account</h2>
-      <p id="auth-subtext" class="product-meta">
-        Enter your created account name and password to open your homepage.
-      </p>
-
-      <form id="auth-form">
-        <input
-          type="text"
-          id="account-name"
-          placeholder="Account Name (e.g., vedant)"
-          required
-        />
-        <input
-          type="password"
-          id="account-password"
-          placeholder="Password (min 4 characters)"
-          minlength="4"
-          required
-        />
-        <button type="submit" id="auth-submit-btn">Log In &amp; Go to Homepage</button>
-      </form>
-
-      <p id="auth-message" class="auth-message"></p>
-    </section>
+    </main>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
