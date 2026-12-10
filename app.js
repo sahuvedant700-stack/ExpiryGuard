@@ -55,13 +55,41 @@ const productList = document.getElementById("product-list");
 const alertBanner = document.getElementById("alert-banner");
 const filterButtons = document.querySelectorAll(".filters .filter-btn");
 
+function setAuthMode(mode, message = "") {
+  authMode = mode;
+  lockError.textContent = message;
+  lockForm.reset();
+
+  if (mode === "signup") {
+    if (tabSignup) tabSignup.classList.add("active");
+    if (tabLogin) tabLogin.classList.remove("active");
+    if (lockTitle) lockTitle.textContent = "Sign Up for SHRIORA";
+    if (lockSubtitle) {
+      lockSubtitle.textContent =
+        "Create a new account name and password to start your separate product list.";
+    }
+    if (lockSubmitBtn) lockSubmitBtn.textContent = "Sign Up & Unlock";
+    if (lockPasswordInput) lockPasswordInput.setAttribute("autocomplete", "new-password");
+  } else {
+    if (tabLogin) tabLogin.classList.add("active");
+    if (tabSignup) tabSignup.classList.remove("active");
+    if (lockTitle) lockTitle.textContent = "Log In to SHRIORA";
+    if (lockSubtitle) {
+      lockSubtitle.textContent =
+        "Enter your account name and password to unlock your homepage.";
+    }
+    if (lockSubmitBtn) lockSubmitBtn.textContent = "Log In & Unlock";
+    if (lockPasswordInput) lockPasswordInput.setAttribute("autocomplete", "current-password");
+  }
+}
+
 function showLockPage(mode = "login", message = "") {
   activeUser = null;
   products = [];
   sessionStorage.removeItem(SESSION_STORAGE_KEY);
 
-  homeScreen.classList.add("hidden");
-  lockScreen.classList.remove("hidden");
+  if (homeScreen) homeScreen.classList.add("hidden");
+  if (lockScreen) lockScreen.classList.remove("hidden");
 
   setAuthMode(mode, message);
 }
@@ -76,73 +104,73 @@ function showHomePage(username) {
     btn.classList.toggle("active", btn.dataset.filter === "all");
   });
 
-  lockScreen.classList.add("hidden");
-  homeScreen.classList.remove("hidden");
+  if (lockScreen) lockScreen.classList.add("hidden");
+  if (homeScreen) homeScreen.classList.remove("hidden");
 
-  accountStatus.textContent = `Logged in as: ${activeUser}`;
+  if (accountStatus) accountStatus.textContent = `Logged in as: ${activeUser}`;
   renderDashboard();
 }
 
-function setAuthMode(mode, message = "") {
-  authMode = mode;
-  lockError.textContent = message;
-  lockForm.reset();
-
-  if (mode === "signup") {
-    tabSignup.classList.add("active");
-    tabLogin.classList.remove("active");
-    lockTitle.textContent = "Sign Up for SHRIORA";
-    lockSubtitle.textContent = "Create a new account name and password to start your separate product list.";
-    lockSubmitBtn.textContent = "Sign Up & Unlock";
-    lockPasswordInput.setAttribute("autocomplete", "new-password");
-  } else {
-    tabLogin.classList.add("active");
-    tabSignup.classList.remove("active");
-    lockTitle.textContent = "Log In to SHRIORA";
-    lockSubtitle.textContent = "Enter your account name and password to unlock your homepage.";
-    lockSubmitBtn.textContent = "Log In & Unlock";
-    lockPasswordInput.setAttribute("autocomplete", "current-password");
-  }
+if (tabLogin) {
+  tabLogin.addEventListener("click", (e) => {
+    e.preventDefault();
+    setAuthMode("login");
+  });
 }
 
-tabLogin.addEventListener("click", () => setAuthMode("login"));
-tabSignup.addEventListener("click", () => setAuthMode("signup"));
+if (tabSignup) {
+  tabSignup.addEventListener("click", (e) => {
+    e.preventDefault();
+    setAuthMode("signup");
+  });
+}
 
-lockForm.addEventListener("submit", (e) => {
-  e.preventDefault();
-  lockError.textContent = "";
+if (lockForm) {
+  lockForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (lockError) lockError.textContent = "";
 
-  const username = lockUsernameInput.value.trim().toLowerCase();
-  const password = lockPasswordInput.value;
+    const username = lockUsernameInput ? lockUsernameInput.value.trim().toLowerCase() : "";
+    const password = lockPasswordInput ? lockPasswordInput.value : "";
 
-  if (!username || password.length < 4) {
-    lockError.textContent = "Please enter an account name and a password (at least 4 characters).";
-    return;
-  }
-
-  const accounts = loadAccounts();
-
-  if (authMode === "signup") {
-    if (accounts[username]) {
-      lockError.textContent = `Account "${username}" already exists. Switch to Log In.`;
+    if (!username || password.length < 4) {
+      if (lockError) {
+        lockError.textContent =
+          "Please enter an account name and a password (at least 4 characters).";
+      }
       return;
     }
-    accounts[username] = { password, createdAt: Date.now() };
-    saveAccounts(accounts);
-    saveUserProducts(username, []);
-    showHomePage(username);
-  } else {
-    if (!accounts[username] || accounts[username].password !== password) {
-      lockError.textContent = "Invalid account name or password.";
-      return;
-    }
-    showHomePage(username);
-  }
-});
 
-logoutBtn.addEventListener("click", () => {
-  showLockPage("login");
-});
+    const accounts = loadAccounts();
+
+    if (authMode === "signup") {
+      if (accounts[username]) {
+        if (lockError) {
+          lockError.textContent = `Account "${username}" already exists. Switch to Log In.`;
+        }
+        return;
+      }
+      accounts[username] = { password, createdAt: Date.now() };
+      saveAccounts(accounts);
+      saveUserProducts(username, []);
+      showHomePage(username);
+    } else {
+      if (!accounts[username] || accounts[username].password !== password) {
+        if (lockError) {
+          lockError.textContent = "Invalid account name or password.";
+        }
+        return;
+      }
+      showHomePage(username);
+    }
+  });
+}
+
+if (logoutBtn) {
+  logoutBtn.addEventListener("click", () => {
+    showLockPage("login");
+  });
+}
 
 function getDaysRemaining(expiryDateStr) {
   const today = new Date();
@@ -152,9 +180,15 @@ function getDaysRemaining(expiryDateStr) {
 }
 
 function getStatus(daysLeft) {
-  if (daysLeft < 0) return { key: "expired", label: `Expired ${Math.abs(daysLeft)} day(s) ago` };
-  if (daysLeft === 0) return { key: "soon", label: "Expires Today!" };
-  if (daysLeft <= 7) return { key: "soon", label: `Expiring in ${daysLeft} day(s)` };
+  if (daysLeft < 0) {
+    return { key: "expired", label: `Expired ${Math.abs(daysLeft)} day(s) ago` };
+  }
+  if (daysLeft === 0) {
+    return { key: "soon", label: "Expires Today!" };
+  }
+  if (daysLeft <= 7) {
+    return { key: "soon", label: `Expiring in ${daysLeft} day(s)` };
+  }
   return { key: "fresh", label: `Fresh (${daysLeft} days left)` };
 }
 
@@ -191,7 +225,7 @@ async function sendExpiryEmail(item, daysLeft) {
 }
 
 function renderDashboard() {
-  if (!activeUser) return;
+  if (!activeUser || !productList) return;
 
   let total = products.length;
   let soonCount = 0;
@@ -209,7 +243,9 @@ function renderDashboard() {
 
     if (daysLeft === 7 || daysLeft === 0) {
       reminderMessages.push(
-        `Reminder (${item.email || "No email"}): "${item.name}" ${daysLeft === 0 ? "expires TODAY!" : "expires in 7 days!"}`
+        `Reminder (${item.email || "No email"}): "${item.name}" ${
+          daysLeft === 0 ? "expires TODAY!" : "expires in 7 days!"
+        }`
       );
       item.sentReminders = item.sentReminders || [];
       if (item.email && !item.sentReminders.includes(daysLeft)) {
@@ -230,9 +266,13 @@ function renderDashboard() {
         </div>
       </div>
       <div class="item-actions">
-        <button type="button" class="delete-btn" onclick="deleteProduct(${item.id})">Remove</button>
+        <button type="button" class="delete-btn" data-id="${item.id}">Remove</button>
       </div>
     `;
+    const removeBtn = div.querySelector(".delete-btn");
+    if (removeBtn) {
+      removeBtn.addEventListener("click", () => deleteProduct(item.id));
+    }
     productList.appendChild(div);
   });
 
@@ -240,36 +280,43 @@ function renderDashboard() {
     productList.innerHTML = `<p style="color:#64748b; text-align:center; padding:16px;">No products found in this view.</p>`;
   }
 
-  document.getElementById("total-count").textContent = total;
-  document.getElementById("soon-count").textContent = soonCount;
-  document.getElementById("expired-count").textContent = expiredCount;
+  const totalEl = document.getElementById("total-count");
+  const soonEl = document.getElementById("soon-count");
+  const expiredEl = document.getElementById("expired-count");
+  if (totalEl) totalEl.textContent = total;
+  if (soonEl) soonEl.textContent = soonCount;
+  if (expiredEl) expiredEl.textContent = expiredCount;
 
-  if (reminderMessages.length > 0) {
-    alertBanner.classList.remove("hidden");
-    alertBanner.innerHTML = reminderMessages.join("<br>");
-  } else {
-    alertBanner.classList.add("hidden");
+  if (alertBanner) {
+    if (reminderMessages.length > 0) {
+      alertBanner.classList.remove("hidden");
+      alertBanner.innerHTML = reminderMessages.join("<br>");
+    } else {
+      alertBanner.classList.add("hidden");
+    }
   }
 }
 
-form.addEventListener("submit", (e) => {
-  e.preventDefault();
-  if (!activeUser) return;
+if (form) {
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (!activeUser) return;
 
-  const newProduct = {
-    id: Date.now(),
-    name: document.getElementById("product-name").value.trim(),
-    category: document.getElementById("product-category").value,
-    expiryDate: document.getElementById("expiry-date").value,
-    email: document.getElementById("user-email").value.trim(),
-    sentReminders: [],
-  };
+    const newProduct = {
+      id: Date.now(),
+      name: document.getElementById("product-name").value.trim(),
+      category: document.getElementById("product-category").value,
+      expiryDate: document.getElementById("expiry-date").value,
+      email: document.getElementById("user-email").value.trim(),
+      sentReminders: [],
+    };
 
-  products.push(newProduct);
-  products.sort((a, b) => new Date(a.expiryDate) - new Date(b.expiryDate));
-  form.reset();
-  persistAndRender();
-});
+    products.push(newProduct);
+    products.sort((a, b) => new Date(a.expiryDate) - new Date(b.expiryDate));
+    form.reset();
+    persistAndRender();
+  });
+}
 
 function deleteProduct(id) {
   if (!activeUser) return;
