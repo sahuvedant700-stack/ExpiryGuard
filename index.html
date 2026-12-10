@@ -9,7 +9,6 @@
 <body>
   <!-- Background Food Illustrations at All Four Corners -->
   <div class="food-bg" aria-hidden="true">
-    <!-- Top-Left: Fresh Apple & Leaf -->
     <svg class="food-corner top-left" viewBox="0 0 160 160" fill="none">
       <circle cx="80" cy="92" r="46" fill="#fb7185" />
       <path d="M80 46 C76 28, 62 20, 50 22" stroke="#78350f" stroke-width="6" stroke-linecap="round" />
@@ -17,20 +16,17 @@
       <ellipse cx="64" cy="76" rx="8" ry="14" transform="rotate(-22 64 76)" fill="#fda4af" opacity="0.7" />
     </svg>
 
-    <!-- Top-Right: Croissant / Bakery -->
     <svg class="food-corner top-right" viewBox="0 0 160 160" fill="none">
       <path d="M26 98 C34 62, 64 52, 80 64 C96 52, 126 62, 134 98 C124 114, 102 114, 80 98 C58 114, 36 114, 26 98 Z" fill="#f59e0b" />
       <path d="M46 72 C56 62, 70 62, 80 70 C90 62, 104 62, 114 72" stroke="#d97706" stroke-width="4" stroke-linecap="round" />
     </svg>
 
-    <!-- Bottom-Left: Avocado Slice -->
     <svg class="food-corner bottom-left" viewBox="0 0 160 160" fill="none">
       <path d="M80 26 C112 46, 128 84, 114 118 C102 140, 58 140, 46 118 C32 84, 48 46, 80 26 Z" fill="#16a34a" />
       <path d="M80 38 C103 54, 115 84, 104 111 C95 128, 65 128, 56 111 C45 84, 57 54, 80 38 Z" fill="#bef264" />
       <circle cx="80" cy="94" r="18" fill="#92400e" />
     </svg>
 
-    <!-- Bottom-Right: Berry Cupcake / Treat -->
     <svg class="food-corner bottom-right" viewBox="0 0 160 160" fill="none">
       <path d="M46 84 H114 L104 132 H56 L46 84 Z" fill="#38bdf8" />
       <path d="M40 84 C40 60, 60 46, 80 46 C100 46, 120 60, 120 84 Z" fill="#f472b6" />
@@ -44,7 +40,7 @@
       <p>Track product expiry dates, prevent waste, and stay ahead of reminders.</p>
     </header>
 
-    <!-- LOCK PAGE (Centered; hides Homepage until logged in / signed up) -->
+    <!-- LOCK PAGE -->
     <section id="lock-screen" class="lock-wrapper">
       <div class="lock-card">
         <div class="auth-tabs">
@@ -80,7 +76,7 @@
       </div>
     </section>
 
-    <!-- HOMEPAGE (Hidden until user logs in or signs up) -->
+    <!-- HOMEPAGE -->
     <main id="home-screen" class="hidden">
       <div class="top-bar">
         <span id="account-status" class="product-meta"></span>
@@ -106,30 +102,93 @@
 
       <section class="form-section">
         <h2>Add New Product</h2>
-        <form id="product-form">
+        <form id="product-form" class="extended-product-form">
+          <select id="preset-product" aria-label="Select Product">
+            <option value="Sugar">Sugar</option>
+            <option value="Salt">Salt</option>
+            <option value="Cooking Oil">Cooking Oil</option>
+            <option value="Detergent">Detergent</option>
+            <option value="Soaps">Soaps</option>
+            <option value="Milk">Milk</option>
+            <option value="Bread">Bread</option>
+            <option value="Rice">Rice</option>
+            <option value="Tea / Coffee">Tea / Coffee</option>
+            <option value="Spices">Spices</option>
+            <option value="Shampoo">Shampoo</option>
+            <option value="Toothpaste">Toothpaste</option>
+            <option value="Medicine">Medicine</option>
+            <option value="__custom__">Custom Product Name...</option>
+          </select>
+
           <input
             type="text"
-            id="product-name"
-            placeholder="Product Name (e.g., Milk, Apple)"
-            required
+            id="custom-product-name"
+            class="hidden"
+            placeholder="Enter Custom Product Name"
           />
-          <select id="product-category">
+
+          <select id="product-category" aria-label="Select Category">
             <option value="Groceries">Groceries</option>
+            <option value="Household">Household</option>
+            <option value="Personal Care">Personal Care</option>
             <option value="Medicine">Medicine</option>
-            <option value="Cosmetics">Cosmetics</option>
             <option value="Documents">Documents</option>
             <option value="Other">Other</option>
           </select>
-          <input type="date" id="expiry-date" required />
+
+          <input
+            type="number"
+            id="product-quantity"
+            min="1"
+            step="1"
+            value="1"
+            placeholder="Quantity (e.g., 1, 2, 3)"
+            aria-label="Quantity"
+            required
+          />
+
+          <label class="date-field">
+            <span>Purchase Date</span>
+            <input type="date" id="purchase-date" required />
+          </label>
+
+          <label class="date-field">
+            <span>Expiry Date</span>
+            <input type="date" id="expiry-date" required />
+          </label>
+
           <input
             type="email"
             id="user-email"
             placeholder="Reminder Email (optional)"
           />
+
           <button type="submit">+ Add Product</button>
         </form>
       </section>
 
+      <!-- Expiry Calendar View -->
+      <section class="inventory-section">
+        <div class="inventory-header">
+          <h2>Expiry Calendar View</h2>
+          <div class="calendar-nav">
+            <button type="button" id="cal-prev-btn" class="filter-btn">← Prev</button>
+            <span id="cal-month-label" class="calendar-month-label"></span>
+            <button type="button" id="cal-next-btn" class="filter-btn">Next →</button>
+          </div>
+        </div>
+
+        <div class="calendar-weekdays">
+          <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span>
+          <span>Thu</span><span>Fri</span><span>Sat</span>
+        </div>
+        <div id="calendar-grid" class="calendar-grid"></div>
+        <div id="calendar-selected-details" class="calendar-details">
+          Click a date on the calendar to inspect products expiring that day.
+        </div>
+      </section>
+
+      <!-- Filter & Product List -->
       <section class="inventory-section">
         <div class="inventory-header">
           <h2>Your Products</h2>
