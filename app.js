@@ -1,3 +1,11 @@
+const EMAILJS_PUBLIC_KEY = "YSAWIjUFE2PzvgN9E";
+const EMAILJS_SERVICE_ID = "service_21zeuw8";
+const EMAILJS_TEMPLATE_ID = "template_ehs3hiu";
+
+if (window.emailjs) {
+  emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
+}
+
 let products = JSON.parse(localStorage.getItem("shriora_products")) || [];
 let currentFilter = "all";
 
@@ -21,9 +29,39 @@ function getStatus(daysLeft) {
   return { key: "fresh", label: `Fresh (${daysLeft} days left)` };
 }
 
-function saveAndRender() {
+function saveProducts() {
   localStorage.setItem("shriora_products", JSON.stringify(products));
+}
+
+function saveAndRender() {
+  saveProducts();
   renderDashboard();
+}
+
+async function sendExpiryEmail(item, daysLeft) {
+  if (!item.email || !window.emailjs) return;
+
+  const statusText = daysLeft === 0 ? "Expires Today!" : "Expiring in 7 days";
+  const templateParams = {
+    to_email: item.email,
+    email: item.email,
+    name: item.email.split("@")[0],
+    product_name: item.name,
+    category: item.category,
+    expiry_date: item.expiryDate,
+    expiry_status: statusText,
+  };
+
+  try {
+    await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, templateParams);
+    item.sentReminders = item.sentReminders || [];
+    if (!item.sentReminders.includes(daysLeft)) {
+      item.sentReminders.push(daysLeft);
+      saveProducts();
+    }
+  } catch (err) {
+    console.error("Failed to send reminder email:", err);
+  }
 }
 
 function renderDashboard() {
@@ -41,14 +79,18 @@ function renderDashboard() {
     if (status.key === "soon") soonCount++;
     if (status.key === "expired") expiredCount++;
 
-    // Trigger 7-day and same-day reminder alerts
+    // Trigger 7-day and same-day reminder alerts + real email
     if (daysLeft === 7 || daysLeft === 0) {
       reminderMessages.push(
         `Reminder (${item.email || "No email"}): "${item.name}" ${daysLeft === 0 ? "expires TODAY!" : "expires in 7 days!"}`
       );
+
+      item.sentReminders = item.sentReminders || [];
+      if (item.email && !item.sentReminders.includes(daysLeft)) {
+        sendExpiryEmail(item, daysLeft);
+      }
     }
 
-    // Apply active filter
     if (currentFilter !== "all" && status.key !== currentFilter) return;
 
     const div = document.createElement("div");
@@ -70,12 +112,10 @@ function renderDashboard() {
     productList.innerHTML = `<p style="color:#64748b; text-align:center; padding:16px;">No products found in this view.</p>`;
   }
 
-  // Update summary numbers
   document.getElementById("total-count").textContent = total;
   document.getElementById("soon-count").textContent = soonCount;
   document.getElementById("expired-count").textContent = expiredCount;
 
-  // Show active 7-day / expiry-day banner
   if (reminderMessages.length > 0) {
     alertBanner.classList.remove("hidden");
     alertBanner.innerHTML = reminderMessages.join("<br>");
@@ -92,6 +132,7 @@ form.addEventListener("submit", (e) => {
     category: document.getElementById("product-category").value,
     expiryDate: document.getElementById("expiry-date").value,
     email: document.getElementById("user-email").value.trim(),
+    sentReminders: [],
   };
 
   products.push(newProduct);
@@ -114,5 +155,4 @@ filterButtons.forEach((btn) => {
   });
 });
 
-// Initial render
 renderDashboard();
