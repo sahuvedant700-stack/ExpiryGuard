@@ -7,7 +7,6 @@ if (window.emailjs) {
 }
 
 const ACCOUNTS_STORAGE_KEY = "shriora_accounts_v1";
-const SESSION_STORAGE_KEY = "shriora_active_session_v1";
 
 function loadAccounts() {
   return JSON.parse(localStorage.getItem(ACCOUNTS_STORAGE_KEY)) || {};
@@ -57,8 +56,8 @@ const filterButtons = document.querySelectorAll(".filters .filter-btn");
 
 function setAuthMode(mode, message = "") {
   authMode = mode;
-  lockError.textContent = message;
-  lockForm.reset();
+  if (lockError) lockError.textContent = message;
+  if (lockForm) lockForm.reset();
 
   if (mode === "signup") {
     if (tabSignup) tabSignup.classList.add("active");
@@ -66,9 +65,9 @@ function setAuthMode(mode, message = "") {
     if (lockTitle) lockTitle.textContent = "Sign Up for SHRIORA";
     if (lockSubtitle) {
       lockSubtitle.textContent =
-        "Create a new account name and password to start your separate product list.";
+        "Create a new account name and password to unlock your separate homepage.";
     }
-    if (lockSubmitBtn) lockSubmitBtn.textContent = "Sign Up & Unlock";
+    if (lockSubmitBtn) lockSubmitBtn.textContent = "Sign Up & Open Homepage";
     if (lockPasswordInput) lockPasswordInput.setAttribute("autocomplete", "new-password");
   } else {
     if (tabLogin) tabLogin.classList.add("active");
@@ -78,7 +77,7 @@ function setAuthMode(mode, message = "") {
       lockSubtitle.textContent =
         "Enter your account name and password to unlock your homepage.";
     }
-    if (lockSubmitBtn) lockSubmitBtn.textContent = "Log In & Unlock";
+    if (lockSubmitBtn) lockSubmitBtn.textContent = "Log In & Open Homepage";
     if (lockPasswordInput) lockPasswordInput.setAttribute("autocomplete", "current-password");
   }
 }
@@ -86,7 +85,6 @@ function setAuthMode(mode, message = "") {
 function showLockPage(mode = "login", message = "") {
   activeUser = null;
   products = [];
-  sessionStorage.removeItem(SESSION_STORAGE_KEY);
 
   if (homeScreen) homeScreen.classList.add("hidden");
   if (lockScreen) lockScreen.classList.remove("hidden");
@@ -96,7 +94,6 @@ function showLockPage(mode = "login", message = "") {
 
 function showHomePage(username) {
   activeUser = username;
-  sessionStorage.setItem(SESSION_STORAGE_KEY, username);
   products = loadUserProducts(username);
   currentFilter = "all";
 
@@ -333,11 +330,5 @@ filterButtons.forEach((btn) => {
   });
 });
 
-// Always start on Lock Page unless already logged in during this browser session
-const savedSessionUser = sessionStorage.getItem(SESSION_STORAGE_KEY);
-const existingAccounts = loadAccounts();
-if (savedSessionUser && existingAccounts[savedSessionUser]) {
-  showHomePage(savedSessionUser);
-} else {
-  showLockPage("login");
-}
+// Always start on Lock Page when the website opens
+showLockPage("login");
