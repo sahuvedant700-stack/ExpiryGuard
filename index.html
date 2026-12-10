@@ -69,3 +69,92 @@
   <script src="app.js"></script>
 </body>
 </html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SHRIORA — Smart Expiry Tracker</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>SHRIORA</h1>
+      <p>Track product expiry dates, prevent waste, and stay ahead of reminders.</p>
+    </header>
+
+    <!-- Login / Sign Up View -->
+    <section id="auth-section" class="form-section">
+      <h2 id="auth-title">Log In to SHRIORA</h2>
+      <form id="auth-form">
+        <input type="email" id="auth-email" placeholder="Email Address" required />
+        <input type="password" id="auth-password" placeholder="Password (min 6 chars)" minlength="6" required />
+        <button type="submit" id="auth-submit-btn">Log In</button>
+      </form>
+      <p id="auth-error" style="color:#dc2626; margin-top:8px;"></p>
+      <button type="button" id="toggle-auth-mode" class="filter-btn" style="margin-top:10px;">
+        Need an account? Sign Up
+      </button>
+    </section>
+
+    <!-- Main App View (Hidden Until Logged In) -->
+    <div id="app-section" class="hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <span id="current-user-label" class="product-meta"></span>
+        <button type="button" id="logout-btn" class="delete-btn">Log Out</button>
+      </div>
+
+      <div id="alert-banner" class="alert-banner hidden"></div>
+
+      <section class="summary-grid">
+        <div class="card">
+          <h3>Total Products</h3>
+          <p id="total-count" class="count">0</p>
+        </div>
+        <div class="card warning">
+          <h3>Expiring Soon (≤ 7 Days)</h3>
+          <p id="soon-count" class="count">0</p>
+        </div>
+        <div class="card danger">
+          <h3>Expired</h3>
+          <p id="expired-count" class="count">0</p>
+        </div>
+      </section>
+
+      <section class="form-section">
+        <h2>Add New Product</h2>
+        <form id="product-form">
+          <input type="text" id="product-name" placeholder="Product Name (e.g., Milk, Paracetamol)" required />
+          <select id="product-category">
+            <option value="Groceries">Groceries</option>
+            <option value="Medicine">Medicine</option>
+            <option value="Cosmetics">Cosmetics</option>
+            <option value="Documents">Documents</option>
+            <option value="Other">Other</option>
+          </select>
+          <input type="date" id="expiry-date" required />
+          <input type="email" id="user-email" placeholder="Reminder Email (optional)" />
+          <button type="submit">+ Add Product</button>
+        </form>
+      </section>
+
+      <section class="inventory-section">
+        <div class="inventory-header">
+          <h2>Your Products</h2>
+          <div class="filters">
+            <button class="filter-btn active" data-filter="all">All</button>
+            <button class="filter-btn" data-filter="soon">Expiring Soon</button>
+            <button class="filter-btn" data-filter="expired">Expired</button>
+          </div>
+        </div>
+
+        <div id="product-list" class="product-list"></div>
+      </section>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
