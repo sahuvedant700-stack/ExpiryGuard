@@ -1,504 +1,147 @@
-const EMAILJS_PUBLIC_KEY = "YSAWIjUFE2PzvgN9E";
-const EMAILJS_SERVICE_ID = "service_21zeuw8";
-const EMAILJS_TEMPLATE_ID = "template_ehs3hiu";
-
-if (window.emailjs) {
-  emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
-}
-
-const ACCOUNTS_STORAGE_KEY = "shriora_accounts_v1";
-
-function loadAccounts() {
-  return JSON.parse(localStorage.getItem(ACCOUNTS_STORAGE_KEY)) || {};
-}
-
-function saveAccounts(accounts) {
-  localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify(accounts));
-}
-
-function getUserProductsKey(username) {
-  return `shriora_user_products_${username.toLowerCase()}`;
-}
-
-function loadUserProducts(username) {
-  return JSON.parse(localStorage.getItem(getUserProductsKey(username))) || [];
-}
-
-function saveUserProducts(username, items) {
-  localStorage.setItem(getUserProductsKey(username), JSON.stringify(items));
-}
-
-function formatDateISO(dateObj) {
-  const y = dateObj.getFullYear();
-  const m = String(dateObj.getMonth() + 1).padStart(2, "0");
-  const d = String(dateObj.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
-let activeUser = null;
-let products = [];
-let currentFilter = "all";
-let authMode = "login";
-let calendarViewDate = new Date();
-calendarViewDate.setDate(1);
-let selectedCalendarDateStr = formatDateISO(new Date());
-
-const lockScreen = document.getElementById("lock-screen");
-const homeScreen = document.getElementById("home-screen");
-
-const tabLogin = document.getElementById("tab-login");
-const tabSignup = document.getElementById("tab-signup");
-const lockTitle = document.getElementById("lock-title");
-const lockSubtitle = document.getElementById("lock-subtitle");
-const lockForm = document.getElementById("lock-form");
-const lockUsernameInput = document.getElementById("lock-username");
-const lockPasswordInput = document.getElementById("lock-password");
-const lockSubmitBtn = document.getElementById("lock-submit-btn");
-const lockError = document.getElementById("lock-error");
-
-const accountStatus = document.getElementById("account-status");
-const logoutBtn = document.getElementById("logout-btn");
-
-const form = document.getElementById("product-form");
-const presetProductSelect = document.getElementById("preset-product");
-const customProductInput = document.getElementById("custom-product-name");
-const quantityInput = document.getElementById("product-quantity");
-const purchaseDateInput = document.getElementById("purchase-date");
-const expiryDateInput = document.getElementById("expiry-date");
-
-const calPrevBtn = document.getElementById("cal-prev-btn");
-const calNextBtn = document.getElementById("cal-next-btn");
-const calMonthLabel = document.getElementById("cal-month-label");
-const calendarGrid = document.getElementById("calendar-grid");
-const calendarSelectedDetails = document.getElementById("calendar-selected-details");
-
-const productList = document.getElementById("product-list");
-const alertBanner = document.getElementById("alert-banner");
-const filterButtons = document.querySelectorAll(".filters .filter-btn");
-
-function syncCustomProductField() {
-  if (!presetProductSelect || !customProductInput) return;
-  const isCustom = presetProductSelect.value === "__custom__";
-  customProductInput.classList.toggle("hidden", !isCustom);
-  customProductInput.required = isCustom;
-  if (!isCustom) customProductInput.value = "";
-}
-
-if (presetProductSelect) {
-  presetProductSelect.addEventListener("change", syncCustomProductField);
-}
-
-function setDefaultFormDates() {
-  const todayStr = formatDateISO(new Date());
-  if (purchaseDateInput && !purchaseDateInput.value) {
-    purchaseDateInput.value = todayStr;
-  }
-  if (quantityInput && (!quantityInput.value || Number(quantityInput.value) < 1)) {
-    quantityInput.value = "1";
-  }
-}
-
-function setAuthMode(mode, message = "") {
-  authMode = mode;
-  if (lockError) lockError.textContent = message;
-  if (lockForm) lockForm.reset();
-
-  if (mode === "signup") {
-    if (tabSignup) tabSignup.classList.add("active");
-    if (tabLogin) tabLogin.classList.remove("active");
-    if (lockTitle) lockTitle.textContent = "Sign Up for SHRIORA";
-    if (lockSubtitle) {
-      lockSubtitle.textContent =
-        "Create a new account name and password to unlock your separate homepage.";
-    }
-    if (lockSubmitBtn) lockSubmitBtn.textContent = "Sign Up & Open Homepage";
-    if (lockPasswordInput) lockPasswordInput.setAttribute("autocomplete", "new-password");
-  } else {
-    if (tabLogin) tabLogin.classList.add("active");
-    if (tabSignup) tabSignup.classList.remove("active");
-    if (lockTitle) lockTitle.textContent = "Log In to SHRIORA";
-    if (lockSubtitle) {
-      lockSubtitle.textContent =
-        "Enter your account name and password to unlock your homepage.";
-    }
-    if (lockSubmitBtn) lockSubmitBtn.textContent = "Log In & Open Homepage";
-    if (lockPasswordInput) lockPasswordInput.setAttribute("autocomplete", "current-password");
-  }
-}
-
-function showLockPage(mode = "login", message = "") {
-  activeUser = null;
-  products = [];
-
-  if (homeScreen) homeScreen.classList.add("hidden");
-  if (lockScreen) lockScreen.classList.remove("hidden");
-
-  setAuthMode(mode, message);
-}
-
-function showHomePage(username) {
-  activeUser = username;
-  products = loadUserProducts(username);
-  currentFilter = "all";
-  calendarViewDate = new Date();
-  calendarViewDate.setDate(1);
-  selectedCalendarDateStr = formatDateISO(new Date());
-
-  filterButtons.forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.filter === "all");
-  });
-
-  if (lockScreen) lockScreen.classList.add("hidden");
-  if (homeScreen) homeScreen.classList.remove("hidden");
-
-  if (accountStatus) accountStatus.textContent = `Logged in as: ${activeUser}`;
-  setDefaultFormDates();
-  syncCustomProductField();
-  renderDashboard();
-}
-
-if (tabLogin) {
-  tabLogin.addEventListener("click", (e) => {
-    e.preventDefault();
-    setAuthMode("login");
-  });
-}
-
-if (tabSignup) {
-  tabSignup.addEventListener("click", (e) => {
-    e.preventDefault();
-    setAuthMode("signup");
-  });
-}
-
-if (lockForm) {
-  lockForm.addEventListener("submit", (e) => {
-    e.preventDefault();
-    if (lockError) lockError.textContent = "";
-
-    const username = lockUsernameInput ? lockUsernameInput.value.trim().toLowerCase() : "";
-    const password = lockPasswordInput ? lockPasswordInput.value : "";
-
-    if (!username || password.length < 4) {
-      if (lockError) {
-        lockError.textContent =
-          "Please enter an account name and a password (at least 4 characters).";
-      }
-      return;
-    }
-
-    const accounts = loadAccounts();
-
-    if (authMode === "signup") {
-      if (accounts[username]) {
-        if (lockError) {
-          lockError.textContent = `Account "${username}" already exists. Switch to Log In.`;
-        }
-        return;
-      }
-      accounts[username] = { password, createdAt: Date.now() };
-      saveAccounts(accounts);
-      saveUserProducts(username, []);
-      showHomePage(username);
-    } else {
-      if (!accounts[username] || accounts[username].password !== password) {
-        if (lockError) {
-          lockError.textContent = "Invalid account name or password.";
-        }
-        return;
-      }
-      showHomePage(username);
-    }
-  });
-}
-
-if (logoutBtn) {
-  logoutBtn.addEventListener("click", () => {
-    showLockPage("login");
-  });
-}
-
-if (calPrevBtn) {
-  calPrevBtn.addEventListener("click", () => {
-    calendarViewDate.setMonth(calendarViewDate.getMonth() - 1);
-    renderCalendar();
-  });
-}
-
-if (calNextBtn) {
-  calNextBtn.addEventListener("click", () => {
-    calendarViewDate.setMonth(calendarViewDate.getMonth() + 1);
-    renderCalendar();
-  });
-}
-
-function getDaysRemaining(expiryDateStr) {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const expiry = new Date(expiryDateStr + "T00:00:00");
-  return Math.ceil((expiry - today) / (1000 * 60 * 60 * 24));
-}
-
-function getStatus(daysLeft) {
-  if (daysLeft < 0) {
-    return { key: "expired", label: `Expired ${Math.abs(daysLeft)} day(s) ago` };
-  }
-  if (daysLeft === 0) {
-    return { key: "soon", label: "Expires Today!" };
-  }
-  if (daysLeft <= 7) {
-    return { key: "soon", label: `Expiring in ${daysLeft} day(s)` };
-  }
-  return { key: "fresh", label: `Fresh (${daysLeft} days left)` };
-}
-
-function persistAndRender() {
-  if (!activeUser) return;
-  saveUserProducts(activeUser, products);
-  renderDashboard();
-}
-
-async function sendExpiryEmail(item, daysLeft) {
-  if (!item.email || !window.emailjs || !activeUser) return;
-
-  const statusText = daysLeft === 0 ? "Expires Today!" : "Expiring in 7 days";
-  const templateParams = {
-    to_email: item.email,
-    email: item.email,
-    name: item.email.split("@")[0],
-    product_name: `${item.name} (Qty: ${item.quantity || 1})`,
-    category: item.category,
-    purchase_date: item.purchaseDate || "N/A",
-    expiry_date: item.expiryDate,
-    expiry_status: statusText,
-  };
-
-  try {
-    await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, templateParams);
-    item.sentReminders = item.sentReminders || [];
-    if (!item.sentReminders.includes(daysLeft)) {
-      item.sentReminders.push(daysLeft);
-      if (activeUser) saveUserProducts(activeUser, products);
-    }
-  } catch (err) {
-    console.error("Failed to send reminder email:", err);
-  }
-}
-
-function renderCalendarDetailsForDate(dateStr) {
-  if (!calendarSelectedDetails) return;
-  const matching = products.filter((p) => p.expiryDate === dateStr);
-  if (matching.length === 0) {
-    calendarSelectedDetails.textContent = `No products expire on ${dateStr}.`;
-    return;
-  }
-
-  const lines = matching.map((item) => {
-    const qty = item.quantity || 1;
-    const bought = item.purchaseDate ? ` • Bought: ${item.purchaseDate}` : "";
-    return `• <strong>${item.name}</strong> (Qty: ${qty}, ${item.category}${bought})`;
-  });
-  calendarSelectedDetails.innerHTML = `<strong>Expiring on ${dateStr}:</strong><br>${lines.join("<br>")}`;
-}
-
-function renderCalendar() {
-  if (!calendarGrid || !calMonthLabel) return;
-
-  const year = calendarViewDate.getFullYear();
-  const month = calendarViewDate.getMonth();
-  calMonthLabel.textContent = calendarViewDate.toLocaleDateString(undefined, {
-    month: "long",
-    year: "numeric",
-  });
-
-  const firstDayOfWeek = new Date(year, month, 1).getDay();
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-
-  const expiryMap = {};
-  products.forEach((item) => {
-    if (!item.expiryDate) return;
-    if (!expiryMap[item.expiryDate]) expiryMap[item.expiryDate] = [];
-    expiryMap[item.expiryDate].push(item);
-  });
-
-  calendarGrid.innerHTML = "";
-
-  for (let i = 0; i < firstDayOfWeek; i++) {
-    const emptyCell = document.createElement("div");
-    emptyCell.className = "cal-day empty";
-    calendarGrid.appendChild(emptyCell);
-  }
-
-  for (let day = 1; day <= daysInMonth; day++) {
-    const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-    const itemsOnDay = expiryMap[dateStr] || [];
-    const cell = document.createElement("button");
-    cell.type = "button";
-    cell.className = "cal-day";
-
-    if (dateStr === selectedCalendarDateStr) {
-      cell.classList.add("selected");
-    }
-
-    if (itemsOnDay.length > 0) {
-      const hasExpired = itemsOnDay.some((it) => getDaysRemaining(it.expiryDate) < 0);
-      const hasSoon = itemsOnDay.some((it) => {
-        const d = getDaysRemaining(it.expiryDate);
-        return d >= 0 && d <= 7;
-      });
-      if (hasExpired) cell.classList.add("has-expired");
-      else if (hasSoon) cell.classList.add("has-soon");
-    }
-
-    cell.innerHTML = `
-      <span>${day}</span>
-      ${itemsOnDay.length > 0 ? `<span class="cal-pill">${itemsOnDay.length} item(s)</span>` : ""}
-    `;
-
-    cell.addEventListener("click", () => {
-      selectedCalendarDateStr = dateStr;
-      renderCalendar();
-      renderCalendarDetailsForDate(dateStr);
-    });
-
-    calendarGrid.appendChild(cell);
-  }
-
-  renderCalendarDetailsForDate(selectedCalendarDateStr);
-}
-
-function renderDashboard() {
-  if (!activeUser || !productList) return;
-
-  let total = 0;
-  let soonCount = 0;
-  let expiredCount = 0;
-  let reminderMessages = [];
-
-  productList.innerHTML = "";
-
-  products.forEach((item) => {
-    const qty = Number(item.quantity) > 0 ? Number(item.quantity) : 1;
-    total += qty;
-
-    const daysLeft = getDaysRemaining(item.expiryDate);
-    const status = getStatus(daysLeft);
-
-    if (status.key === "soon") soonCount += qty;
-    if (status.key === "expired") expiredCount += qty;
-
-    if (daysLeft === 7 || daysLeft === 0) {
-      reminderMessages.push(
-        `Reminder (${item.email || "No email"}): "${item.name}" x${qty} ${
-          daysLeft === 0 ? "expires TODAY!" : "expires in 7 days!"
-        }`
-      );
-      item.sentReminders = item.sentReminders || [];
-      if (item.email && !item.sentReminders.includes(daysLeft)) {
-        sendExpiryEmail(item, daysLeft);
-      }
-    }
-
-    if (currentFilter !== "all" && status.key !== currentFilter) return;
-
-    const purchaseInfo = item.purchaseDate ? ` • Bought: ${item.purchaseDate}` : "";
-    const div = document.createElement("div");
-    div.className = "product-item";
-    div.innerHTML = `
-      <div class="product-info">
-        <h4>${item.name} (Qty: ${qty}) <span class="badge ${status.key}">${status.label}</span></h4>
-        <div class="product-meta">
-          Category: ${item.category}${purchaseInfo} • Expiry: ${item.expiryDate}
-          ${item.email ? ` • Alert Email: ${item.email}` : ""}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SHRIORA — Smart Expiry Tracker</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Background Food Illustrations at All Four Corners -->
+  <div class="food-bg" aria-hidden="true">
+    <svg class="food-corner top-left" viewBox="0 0 160 160" fill="none">
+      <circle cx="80" cy="92" r="46" fill="#fb7185" />
+      <path d="M80 46 C76 28, 62 20, 50 22" stroke="#78350f" stroke-width="6" stroke-linecap="round" />
+      <path d="M82 40 C98 22, 118 26, 122 42 C106 48, 92 46, 82 40 Z" fill="#22c55e" />
+      <ellipse cx="64" cy="76" rx="8" ry="14" transform="rotate(-22 64 76)" fill="#fda4af" opacity="0.7" />
+    </svg>
+
+    <svg class="food-corner top-right" viewBox="0 0 160 160" fill="none">
+      <path d="M26 98 C34 62, 64 52, 80 64 C96 52, 126 62, 134 98 C124 114, 102 114, 80 98 C58 114, 36 114, 26 98 Z" fill="#f59e0b" />
+      <path d="M46 72 C56 62, 70 62, 80 70 C90 62, 104 62, 114 72" stroke="#d97706" stroke-width="4" stroke-linecap="round" />
+    </svg>
+
+    <svg class="food-corner bottom-left" viewBox="0 0 160 160" fill="none">
+      <path d="M80 26 C112 46, 128 84, 114 118 C102 140, 58 140, 46 118 C32 84, 48 46, 80 26 Z" fill="#16a34a" />
+      <path d="M80 38 C103 54, 115 84, 104 111 C95 128, 65 128, 56 111 C45 84, 57 54, 80 38 Z" fill="#bef264" />
+      <circle cx="80" cy="94" r="18" fill="#92400e" />
+    </svg>
+
+    <svg class="food-corner bottom-right" viewBox="0 0 160 160" fill="none">
+      <path d="M46 84 H114 L104 132 H56 L46 84 Z" fill="#38bdf8" />
+      <path d="M40 84 C40 60, 60 46, 80 46 C100 46, 120 60, 120 84 Z" fill="#f472b6" />
+      <circle cx="80" cy="40" r="10" fill="#e11d48" />
+    </svg>
+  </div>
+
+  <div class="container">
+    <header>
+      <h1>SHRIORA</h1>
+      <p>Track product expiry dates, prevent waste, and stay ahead of reminders.</p>
+    </header>
+
+    <!-- LOCK PAGE (Centered; hides Homepage until logged in / signed up) -->
+    <section id="lock-screen" class="lock-wrapper">
+      <div class="lock-card">
+        <div class="auth-tabs">
+          <button type="button" id="tab-login" class="filter-btn active">Log In</button>
+          <button type="button" id="tab-signup" class="filter-btn">Sign Up</button>
         </div>
+
+        <h2 id="lock-title">Log In to SHRIORA</h2>
+        <p id="lock-subtitle" class="product-meta">
+          Enter your account name and password to unlock your homepage.
+        </p>
+
+        <form id="lock-form" class="lock-form">
+          <input
+            type="text"
+            id="lock-username"
+            placeholder="Account Name (e.g., vedant)"
+            autocomplete="username"
+            required
+          />
+          <input
+            type="password"
+            id="lock-password"
+            placeholder="Password (min 4 characters)"
+            minlength="4"
+            autocomplete="current-password"
+            required
+          />
+          <button type="submit" id="lock-submit-btn">Log In &amp; Open Homepage</button>
+        </form>
+
+        <p id="lock-error" class="auth-error"></p>
       </div>
-      <div class="item-actions">
-        <button type="button" class="delete-btn" data-id="${item.id}">Remove</button>
+    </section>
+
+    <!-- HOMEPAGE (Hidden until user logs in or signs up) -->
+    <main id="home-screen" class="hidden">
+      <div class="top-bar">
+        <span id="account-status" class="product-meta"></span>
+        <button type="button" id="logout-btn" class="delete-btn">Log Out</button>
       </div>
-    `;
-    const removeBtn = div.querySelector(".delete-btn");
-    if (removeBtn) {
-      removeBtn.addEventListener("click", () => deleteProduct(item.id));
-    }
-    productList.appendChild(div);
-  });
 
-  if (productList.innerHTML === "") {
-    productList.innerHTML = `<p style="color:#4b6b88; text-align:center; padding:16px;">No products found in this view.</p>`;
-  }
+      <div id="alert-banner" class="alert-banner hidden"></div>
 
-  const totalEl = document.getElementById("total-count");
-  const soonEl = document.getElementById("soon-count");
-  const expiredEl = document.getElementById("expired-count");
-  if (totalEl) totalEl.textContent = total;
-  if (soonEl) soonEl.textContent = soonCount;
-  if (expiredEl) expiredEl.textContent = expiredCount;
+      <section class="summary-grid">
+        <div class="card">
+          <h3>Total Products</h3>
+          <p id="total-count" class="count">0</p>
+        </div>
+        <div class="card warning">
+          <h3>Expiring Soon (≤ 7 Days)</h3>
+          <p id="soon-count" class="count">0</p>
+        </div>
+        <div class="card danger">
+          <h3>Expired</h3>
+          <p id="expired-count" class="count">0</p>
+        </div>
+      </section>
 
-  if (alertBanner) {
-    if (reminderMessages.length > 0) {
-      alertBanner.classList.remove("hidden");
-      alertBanner.innerHTML = reminderMessages.join("<br>");
-    } else {
-      alertBanner.classList.add("hidden");
-    }
-  }
+      <section class="form-section">
+        <h2>Add New Product</h2>
+        <form id="product-form">
+          <input
+            type="text"
+            id="product-name"
+            placeholder="Product Name (e.g., Milk, Apple)"
+            required
+          />
+          <select id="product-category">
+            <option value="Groceries">Groceries</option>
+            <option value="Medicine">Medicine</option>
+            <option value="Cosmetics">Cosmetics</option>
+            <option value="Documents">Documents</option>
+            <option value="Other">Other</option>
+          </select>
+          <input type="date" id="expiry-date" required />
+          <input
+            type="email"
+            id="user-email"
+            placeholder="Reminder Email (optional)"
+          />
+          <button type="submit">+ Add Product</button>
+        </form>
+      </section>
 
-  renderCalendar();
-}
+      <section class="inventory-section">
+        <div class="inventory-header">
+          <h2>Your Products</h2>
+          <div class="filters">
+            <button type="button" class="filter-btn active" data-filter="all">All</button>
+            <button type="button" class="filter-btn" data-filter="soon">Expiring Soon</button>
+            <button type="button" class="filter-btn" data-filter="expired">Expired</button>
+          </div>
+        </div>
 
-if (form) {
-  form.addEventListener("submit", (e) => {
-    e.preventDefault();
-    if (!activeUser) return;
+        <div id="product-list" class="product-list"></div>
+      </section>
+    </main>
+  </div>
 
-    const selectedPreset = presetProductSelect ? presetProductSelect.value : "";
-    const productName =
-      selectedPreset === "__custom__"
-        ? (customProductInput ? customProductInput.value.trim() : "")
-        : selectedPreset;
-
-    const quantity = Math.max(1, parseInt(quantityInput ? quantityInput.value : "1", 10) || 1);
-    const purchaseDate = purchaseDateInput ? purchaseDateInput.value : formatDateISO(new Date());
-    const expiryDate = expiryDateInput ? expiryDateInput.value : "";
-
-    if (!productName || !expiryDate) return;
-
-    const newProduct = {
-      id: Date.now(),
-      name: productName,
-      category: document.getElementById("product-category").value,
-      quantity,
-      purchaseDate,
-      expiryDate,
-      email: document.getElementById("user-email").value.trim(),
-      sentReminders: [],
-    };
-
-    products.push(newProduct);
-    products.sort((a, b) => new Date(a.expiryDate) - new Date(b.expiryDate));
-    selectedCalendarDateStr = expiryDate;
-
-    form.reset();
-    setDefaultFormDates();
-    syncCustomProductField();
-    persistAndRender();
-  });
-}
-
-function deleteProduct(id) {
-  if (!activeUser) return;
-  products = products.filter((p) => p.id !== id);
-  persistAndRender();
-}
-
-filterButtons.forEach((btn) => {
-  btn.addEventListener("click", () => {
-    filterButtons.forEach((b) => b.classList.remove("active"));
-    btn.classList.add("active");
-    currentFilter = btn.dataset.filter;
-    renderDashboard();
-  });
-});
-
-// Always start on Lock Page when the website opens
-showLockPage("login");
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
