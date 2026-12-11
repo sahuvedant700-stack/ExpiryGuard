@@ -51,6 +51,7 @@ body {
   height: clamp(110px, 16vw, 190px);
   opacity: 0.24;
   filter: drop-shadow(0 8px 16px rgba(2, 132, 199, 0.12));
+  transition: transform 0.6s ease;
 }
 
 .food-corner.top-left {
@@ -221,26 +222,12 @@ header p {
   color: var(--text);
 }
 
-.extended-product-form {
+#product-form {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
   gap: 12px;
-  align-items: end;
+  align-items: center;
   margin-top: 14px;
-}
-
-.extended-product-form button[type="submit"] {
-  grid-column: 1 / -1;
-  justify-self: start;
-}
-
-.date-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--muted);
 }
 
 input,
@@ -333,108 +320,10 @@ button:active {
   margin-bottom: 16px;
 }
 
-.filters,
-.calendar-nav {
+.filters {
   display: flex;
-  align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-}
-
-.calendar-month-label {
-  font-weight: 700;
-  min-width: 140px;
-  text-align: center;
-  color: var(--text);
-}
-
-.calendar-weekdays,
-.calendar-grid {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.calendar-weekdays {
-  margin-bottom: 8px;
-  text-align: center;
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: var(--muted);
-}
-
-.cal-day {
-  min-height: 62px;
-  padding: 8px;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  background: var(--surface-soft);
-  color: var(--text);
-  box-shadow: none;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: flex-start;
-  font-size: 0.88rem;
-  cursor: pointer;
-}
-
-.cal-day:hover:not(.empty) {
-  background: #e6f3ff;
-  border-color: #0284c7;
-}
-
-.cal-day.empty {
-  background: transparent;
-  border-color: transparent;
-  cursor: default;
-}
-
-.cal-day.empty:hover {
-  transform: none;
-  box-shadow: none;
-}
-
-.cal-day.selected {
-  outline: 2px solid #0284c7;
-  background: #e0f2fe;
-}
-
-.cal-day.has-soon {
-  border-color: var(--accent-soon);
-  background: rgba(217, 119, 6, 0.08);
-}
-
-.cal-day.has-expired {
-  border-color: var(--accent-expired);
-  background: rgba(220, 38, 38, 0.08);
-}
-
-.cal-pill {
-  font-size: 0.72rem;
-  font-weight: 700;
-  padding: 2px 6px;
-  border-radius: 999px;
-  background: #0284c7;
-  color: #ffffff;
-}
-
-.cal-day.has-soon .cal-pill {
-  background: var(--accent-soon);
-}
-
-.cal-day.has-expired .cal-pill {
-  background: var(--accent-expired);
-}
-
-.calendar-details {
-  margin-top: 14px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: var(--surface-soft);
-  border: 1px solid var(--border);
-  font-size: 0.9rem;
-  color: var(--text);
 }
 
 .product-list {
@@ -504,9 +393,13 @@ button:active {
   }
 }
 
-@media (max-width: 760px) {
-  .extended-product-form {
+@media (max-width: 820px) {
+  #product-form {
     grid-template-columns: 1fr 1fr;
+  }
+
+  #product-form button[type="submit"] {
+    grid-column: 1 / -1;
   }
 }
 
@@ -515,7 +408,7 @@ button:active {
     grid-template-columns: 1fr;
   }
 
-  .extended-product-form {
+  #product-form {
     grid-template-columns: 1fr;
   }
 
