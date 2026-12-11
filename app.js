@@ -28,20 +28,10 @@ function saveUserProducts(username, items) {
   localStorage.setItem(getUserProductsKey(username), JSON.stringify(items));
 }
 
-function formatDateISO(dateObj) {
-  const y = dateObj.getFullYear();
-  const m = String(dateObj.getMonth() + 1).padStart(2, "0");
-  const d = String(dateObj.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
 let activeUser = null;
 let products = [];
 let currentFilter = "all";
 let authMode = "login";
-let calendarViewDate = new Date();
-calendarViewDate.setDate(1);
-let selectedCalendarDateStr = formatDateISO(new Date());
 
 const lockScreen = document.getElementById("lock-screen");
 const homeScreen = document.getElementById("home-screen");
@@ -60,43 +50,9 @@ const accountStatus = document.getElementById("account-status");
 const logoutBtn = document.getElementById("logout-btn");
 
 const form = document.getElementById("product-form");
-const presetProductSelect = document.getElementById("preset-product");
-const customProductInput = document.getElementById("custom-product-name");
-const quantityInput = document.getElementById("product-quantity");
-const purchaseDateInput = document.getElementById("purchase-date");
-const expiryDateInput = document.getElementById("expiry-date");
-
-const calPrevBtn = document.getElementById("cal-prev-btn");
-const calNextBtn = document.getElementById("cal-next-btn");
-const calMonthLabel = document.getElementById("cal-month-label");
-const calendarGrid = document.getElementById("calendar-grid");
-const calendarSelectedDetails = document.getElementById("calendar-selected-details");
-
 const productList = document.getElementById("product-list");
 const alertBanner = document.getElementById("alert-banner");
 const filterButtons = document.querySelectorAll(".filters .filter-btn");
-
-function syncCustomProductField() {
-  if (!presetProductSelect || !customProductInput) return;
-  const isCustom = presetProductSelect.value === "__custom__";
-  customProductInput.classList.toggle("hidden", !isCustom);
-  customProductInput.required = isCustom;
-  if (!isCustom) customProductInput.value = "";
-}
-
-if (presetProductSelect) {
-  presetProductSelect.addEventListener("change", syncCustomProductField);
-}
-
-function setDefaultFormDates() {
-  const todayStr = formatDateISO(new Date());
-  if (purchaseDateInput && !purchaseDateInput.value) {
-    purchaseDateInput.value = todayStr;
-  }
-  if (quantityInput && (!quantityInput.value || Number(quantityInput.value) < 1)) {
-    quantityInput.value = "1";
-  }
-}
 
 function setAuthMode(mode, message = "") {
   authMode = mode;
@@ -140,9 +96,6 @@ function showHomePage(username) {
   activeUser = username;
   products = loadUserProducts(username);
   currentFilter = "all";
-  calendarViewDate = new Date();
-  calendarViewDate.setDate(1);
-  selectedCalendarDateStr = formatDateISO(new Date());
 
   filterButtons.forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.filter === "all");
@@ -152,8 +105,6 @@ function showHomePage(username) {
   if (homeScreen) homeScreen.classList.remove("hidden");
 
   if (accountStatus) accountStatus.textContent = `Logged in as: ${activeUser}`;
-  setDefaultFormDates();
-  syncCustomProductField();
   renderDashboard();
 }
 
@@ -218,20 +169,6 @@ if (logoutBtn) {
   });
 }
 
-if (calPrevBtn) {
-  calPrevBtn.addEventListener("click", () => {
-    calendarViewDate.setMonth(calendarViewDate.getMonth() - 1);
-    renderCalendar();
-  });
-}
-
-if (calNextBtn) {
-  calNextBtn.addEventListener("click", () => {
-    calendarViewDate.setMonth(calendarViewDate.getMonth() + 1);
-    renderCalendar();
-  });
-}
-
 function getDaysRemaining(expiryDateStr) {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -266,9 +203,8 @@ async function sendExpiryEmail(item, daysLeft) {
     to_email: item.email,
     email: item.email,
     name: item.email.split("@")[0],
-    product_name: `${item.name} (Qty: ${item.quantity || 1})`,
+    product_name: item.name,
     category: item.category,
-    purchase_date: item.purchaseDate || "N/A",
     expiry_date: item.expiryDate,
     expiry_status: statusText,
   };
@@ -285,92 +221,10 @@ async function sendExpiryEmail(item, daysLeft) {
   }
 }
 
-function renderCalendarDetailsForDate(dateStr) {
-  if (!calendarSelectedDetails) return;
-  const matching = products.filter((p) => p.expiryDate === dateStr);
-  if (matching.length === 0) {
-    calendarSelectedDetails.textContent = `No products expire on ${dateStr}.`;
-    return;
-  }
-
-  const lines = matching.map((item) => {
-    const qty = item.quantity || 1;
-    const bought = item.purchaseDate ? ` • Bought: ${item.purchaseDate}` : "";
-    return `• <strong>${item.name}</strong> (Qty: ${qty}, ${item.category}${bought})`;
-  });
-  calendarSelectedDetails.innerHTML = `<strong>Expiring on ${dateStr}:</strong><br>${lines.join("<br>")}`;
-}
-
-function renderCalendar() {
-  if (!calendarGrid || !calMonthLabel) return;
-
-  const year = calendarViewDate.getFullYear();
-  const month = calendarViewDate.getMonth();
-  calMonthLabel.textContent = calendarViewDate.toLocaleDateString(undefined, {
-    month: "long",
-    year: "numeric",
-  });
-
-  const firstDayOfWeek = new Date(year, month, 1).getDay();
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-
-  const expiryMap = {};
-  products.forEach((item) => {
-    if (!item.expiryDate) return;
-    if (!expiryMap[item.expiryDate]) expiryMap[item.expiryDate] = [];
-    expiryMap[item.expiryDate].push(item);
-  });
-
-  calendarGrid.innerHTML = "";
-
-  for (let i = 0; i < firstDayOfWeek; i++) {
-    const emptyCell = document.createElement("div");
-    emptyCell.className = "cal-day empty";
-    calendarGrid.appendChild(emptyCell);
-  }
-
-  for (let day = 1; day <= daysInMonth; day++) {
-    const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-    const itemsOnDay = expiryMap[dateStr] || [];
-    const cell = document.createElement("button");
-    cell.type = "button";
-    cell.className = "cal-day";
-
-    if (dateStr === selectedCalendarDateStr) {
-      cell.classList.add("selected");
-    }
-
-    if (itemsOnDay.length > 0) {
-      const hasExpired = itemsOnDay.some((it) => getDaysRemaining(it.expiryDate) < 0);
-      const hasSoon = itemsOnDay.some((it) => {
-        const d = getDaysRemaining(it.expiryDate);
-        return d >= 0 && d <= 7;
-      });
-      if (hasExpired) cell.classList.add("has-expired");
-      else if (hasSoon) cell.classList.add("has-soon");
-    }
-
-    cell.innerHTML = `
-      <span>${day}</span>
-      ${itemsOnDay.length > 0 ? `<span class="cal-pill">${itemsOnDay.length} item(s)</span>` : ""}
-    `;
-
-    cell.addEventListener("click", () => {
-      selectedCalendarDateStr = dateStr;
-      renderCalendar();
-      renderCalendarDetailsForDate(dateStr);
-    });
-
-    calendarGrid.appendChild(cell);
-  }
-
-  renderCalendarDetailsForDate(selectedCalendarDateStr);
-}
-
 function renderDashboard() {
   if (!activeUser || !productList) return;
 
-  let total = 0;
+  let total = products.length;
   let soonCount = 0;
   let expiredCount = 0;
   let reminderMessages = [];
@@ -378,18 +232,15 @@ function renderDashboard() {
   productList.innerHTML = "";
 
   products.forEach((item) => {
-    const qty = Number(item.quantity) > 0 ? Number(item.quantity) : 1;
-    total += qty;
-
     const daysLeft = getDaysRemaining(item.expiryDate);
     const status = getStatus(daysLeft);
 
-    if (status.key === "soon") soonCount += qty;
-    if (status.key === "expired") expiredCount += qty;
+    if (status.key === "soon") soonCount++;
+    if (status.key === "expired") expiredCount++;
 
     if (daysLeft === 7 || daysLeft === 0) {
       reminderMessages.push(
-        `Reminder (${item.email || "No email"}): "${item.name}" x${qty} ${
+        `Reminder (${item.email || "No email"}): "${item.name}" ${
           daysLeft === 0 ? "expires TODAY!" : "expires in 7 days!"
         }`
       );
@@ -401,14 +252,13 @@ function renderDashboard() {
 
     if (currentFilter !== "all" && status.key !== currentFilter) return;
 
-    const purchaseInfo = item.purchaseDate ? ` • Bought: ${item.purchaseDate}` : "";
     const div = document.createElement("div");
     div.className = "product-item";
     div.innerHTML = `
       <div class="product-info">
-        <h4>${item.name} (Qty: ${qty}) <span class="badge ${status.key}">${status.label}</span></h4>
+        <h4>${item.name} <span class="badge ${status.key}">${status.label}</span></h4>
         <div class="product-meta">
-          Category: ${item.category}${purchaseInfo} • Expiry: ${item.expiryDate}
+          Category: ${item.category} • Expiry: ${item.expiryDate}
           ${item.email ? ` • Alert Email: ${item.email}` : ""}
         </div>
       </div>
@@ -424,7 +274,7 @@ function renderDashboard() {
   });
 
   if (productList.innerHTML === "") {
-    productList.innerHTML = `<p style="color:#4b6b88; text-align:center; padding:16px;">No products found in this view.</p>`;
+    productList.innerHTML = `<p style="color:#64748b; text-align:center; padding:16px;">No products found in this view.</p>`;
   }
 
   const totalEl = document.getElementById("total-count");
@@ -442,8 +292,6 @@ function renderDashboard() {
       alertBanner.classList.add("hidden");
     }
   }
-
-  renderCalendar();
 }
 
 if (form) {
@@ -451,36 +299,18 @@ if (form) {
     e.preventDefault();
     if (!activeUser) return;
 
-    const selectedPreset = presetProductSelect ? presetProductSelect.value : "";
-    const productName =
-      selectedPreset === "__custom__"
-        ? (customProductInput ? customProductInput.value.trim() : "")
-        : selectedPreset;
-
-    const quantity = Math.max(1, parseInt(quantityInput ? quantityInput.value : "1", 10) || 1);
-    const purchaseDate = purchaseDateInput ? purchaseDateInput.value : formatDateISO(new Date());
-    const expiryDate = expiryDateInput ? expiryDateInput.value : "";
-
-    if (!productName || !expiryDate) return;
-
     const newProduct = {
       id: Date.now(),
-      name: productName,
+      name: document.getElementById("product-name").value.trim(),
       category: document.getElementById("product-category").value,
-      quantity,
-      purchaseDate,
-      expiryDate,
+      expiryDate: document.getElementById("expiry-date").value,
       email: document.getElementById("user-email").value.trim(),
       sentReminders: [],
     };
 
     products.push(newProduct);
     products.sort((a, b) => new Date(a.expiryDate) - new Date(b.expiryDate));
-    selectedCalendarDateStr = expiryDate;
-
     form.reset();
-    setDefaultFormDates();
-    syncCustomProductField();
     persistAndRender();
   });
 }
